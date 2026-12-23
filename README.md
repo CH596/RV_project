@@ -117,7 +117,7 @@ Plain HAR over-forecasts Saturday volatility by a factor of about $e^{0.57}\appr
 - **Calendar horizons:** crypto trades every day, so the natural weekly and monthly horizons are 7 and 30 calendar days. The diagnostics report these alongside Corsi's equity-market horizons of 5, 22 and 66 trading days.
 
 ### HAR model
-- **Specification:** log-HAR, $y_{t+1} = c + \beta_d y_t + \beta_w \bar y^{(w)}_t + \beta_m \bar y^{(m)}_t + \varepsilon_{t+1}$ with $y = \log RV$ and $\bar y^{(h)}_t$ the average of $y$ over the $h$ days up to and including $t$.
+- **Specification:** log-HAR, $y_{t+1} = c + \beta_d y_t + \beta_w \bar y_t^{(w)} + \beta_m \bar y_t^{(m)} + \varepsilon_{t+1}$ with $y = \log RV$ and $\bar y_t^{(h)}$ the average of $y$ over the $h$ days up to and including $t$.
 - **Horizons:** (1, 7, 30) calendar days as the crypto model; (1, 5, 22), Corsi's equity horizons, as the literature baseline.
 - **Weekly cycle:** dummies for the weekday of the **target** day $t+1$, with Monday as the baseline. The target day's weekday is known at the forecast origin, so this uses no future information, and in a forecasting setting the weekday effects are estimated on the training window automatically. In-sample this is equivalent to fitting HAR on the weekday-adjusted series.
 - **Common sample:** every variant is fitted on the same 1,703 days (2022-01-31 to 2026-09-29), so $R^2$ values are comparable when the target is the same.
