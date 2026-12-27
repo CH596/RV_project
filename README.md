@@ -120,9 +120,9 @@ Plain HAR over-forecasts Saturday volatility by a factor of about $e^{0.57}\appr
 
 $$y_{t+1} = c + \beta_d y_t + \beta_w \bar y_t^{(w)} + \beta_m \bar y_t^{(m)} + \sum_{k=\mathrm{Tue}}^{\mathrm{Sun}} \gamma_k D_{k,t+1} + \varepsilon_{t+1}$$
 
-- **Model:** log-HAR with weekday dummies, with $y = \log RV$ and $\bar y_t^{(h)}$ the average of $y$ over the $h$ days up to and including $t$.
+- **Model:** log-HAR with weekday dummies. $y_{t+1}$ is the next day log RV.
 - **Horizons:** (1, 7, 30) calendar days as the crypto model; (1, 5, 22), Corsi's equity horizons, as the literature baseline.
-- **Weekly cycle:** dummies for the weekday of the **target** day $t+1$, with Monday as the baseline. The target day's weekday is known at the forecast origin, so this uses no future information, and in a forecasting setting the weekday effects are estimated on the training window automatically. In-sample this is equivalent to fitting HAR on the weekday-adjusted series.
+- **Weekly cycle:** dummies for the weekday of the **target** day $t+1$, with Monday as the baseline. Specifically, $D_{k,t+1}$ is 1 if day $t+1$ is weekday $k$ and 0 otherwise, and $\gamma_k$ is that weekday's shift relative to Monday. Plain HAR sets every $\gamma_k = 0$.The target day's weekday is known at the forecast origin, so this uses no future information, and in a forecasting setting the weekday effects are estimated on the training window automatically. In-sample this is equivalent to fitting HAR on the weekday-adjusted series.
 - **Common sample:** every variant is fitted on the same 1,703 days (2022-01-31 to 2026-09-29), so $R^2$ values are comparable when the target is the same.
 - **Standard errors:** Newey–West (Bartlett kernel), 7 lags by the rule $\lfloor 4(n/100)^{2/9}\rfloor$, because the residuals are autocorrelated.
 
