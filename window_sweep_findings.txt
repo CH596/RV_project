@@ -1,0 +1,66 @@
+WINDOW SWEEP FINDINGS
+=====================
+Run 2026-12-27, design frozen the same day before any new window was run. Code:
+phase2_oos.py --window W, then window_sweep.py. Rolling 700 and expanding reproduce
+phase2_findings.txt exactly and were already known; 365, 500 and 900 are new.
+
+1. The window does not matter by the 5% rule: model 4's MSE is within 1.5% of rolling 700
+   at every window, and no difference is significant (smallest p 0.14, at 365).
+2. The dummies' gain holds at every window: MSE -45%, QLIKE -30%, all DM p < 0.001.
+3. Shape: MSE is lowest at 500-900 and slightly higher at 365 and expanding. A very shallow
+   U, as predicted, but too small to tell apart from flat.
+
+Notes
+- Not in the frozen design: the 95% interval for the largest difference (365 vs 700) ends at
+  about +3.6%, inside the 5% margin, so this is not just a lack of data.
+- Rolling 900 has only 700 rows at the first origin and equals expanding for the first ~200
+  test days. Models 5 and 6 start with at most 640 and 365 rows.
+- This is about window length, not about whether the weekday shift drifts.
+
+OUTPUT OF window_sweep.py
+-------------------------
+1003 test days, windows: 365, 500, 700, 900, expanding
+
+==== mean mse_log ====
+window                       365     500     700     900  expanding
+model                                                              
+1 random walk             0.1872  0.1872  0.1872  0.1872     0.1872
+2 seasonal naive          0.1832  0.1832  0.1832  0.1832     0.1832
+3 HAR (d, w, m)           0.1366  0.1361  0.1354  0.1354     0.1353
+4 HAR (d, w, m) + DoW     0.0758  0.0747  0.0746  0.0748     0.0750
+5 HAR (d, w, m, q) + DoW  0.0768  0.0755  0.0747  0.0749     0.0751
+6 HAR (d, w, m, y) + DoW  0.0768  0.0754  0.0753  0.0753     0.0752
+
+==== mean qlike ====
+window                       365     500     700     900  expanding
+model                                                              
+1 random walk             0.3722  0.3711  0.3709  0.3677     0.3676
+2 seasonal naive          0.4435  0.4561  0.4591  0.4564     0.4575
+3 HAR (d, w, m)           0.2757  0.2733  0.2741  0.2729     0.2739
+4 HAR (d, w, m) + DoW     0.1945  0.1919  0.1918  0.1918     0.1924
+5 HAR (d, w, m, q) + DoW  0.1967  0.1937  0.1920  0.1922     0.1927
+6 HAR (d, w, m, y) + DoW  0.1987  0.1921  0.1932  0.1939     0.1945
+
+==== model 4 (+ DoW) vs model 3 (plain HAR), same window; negative = dummies help ====
+  mse_log        365  change  -44.5%  mean d -0.0608  DM -11.85  p 2.1e-32
+  mse_log        500  change  -45.1%  mean d -0.0614  DM -12.30  p 9.44e-35
+  mse_log        700  change  -44.9%  mean d -0.0608  DM -12.50  p 7.95e-36
+  mse_log        900  change  -44.8%  mean d -0.0606  DM -12.67  p 8.99e-37
+  mse_log  expanding  change  -44.6%  mean d -0.0603  DM -13.28  p 3.02e-40
+  qlike          365  change  -29.5%  mean d -0.0812  DM  -6.54  p 6.25e-11
+  qlike          500  change  -29.8%  mean d -0.0814  DM  -6.82  p 9.4e-12
+  qlike          700  change  -30.0%  mean d -0.0823  DM  -7.64  p 2.21e-14
+  qlike          900  change  -29.7%  mean d -0.0811  DM  -7.75  p 9.02e-15
+  qlike    expanding  change  -29.8%  mean d -0.0815  DM  -8.27  p 1.3e-16
+Gain holds at every window (MSE): yes
+
+==== model 4 at each window vs rolling 700; negative = better than 700 ====
+  mse_log        365  change   +1.5%  mean d +0.00116  DM  +1.47  p 0.143
+  mse_log        500  change   +0.1%  mean d +0.00004  DM  +0.07  p 0.945
+  mse_log        900  change   +0.2%  mean d +0.00013  DM  +0.32  p 0.751
+  mse_log  expanding  change   +0.5%  mean d +0.00035  DM  +0.65  p 0.517
+  qlike          365  change   +1.4%  mean d +0.00264  DM  +0.82  p 0.414
+  qlike          500  change   +0.0%  mean d +0.00009  DM  +0.05  p 0.964
+  qlike          900  change   +0.0%  mean d +0.00001  DM  +0.01  p 0.995
+  qlike    expanding  change   +0.3%  mean d +0.00057  DM  +0.23  p 0.820
+Verdict (MSE, 5% margin): the window does not matter

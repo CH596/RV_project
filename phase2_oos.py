@@ -12,10 +12,11 @@ Design fixed on 2026-10-26, before any results (ts_project_plan.md, "Phase 2 des
 
 Needs only data/rv_daily_tau0.parquet, so it runs in a cloud session.
 
-Run:   python3 phase2_oos.py
+Run:   python3 phase2_oos.py                 (the frozen design)
+       python3 phase2_oos.py --window 365    (window sweep; forecasts go to a separate file)
 """
 
-import math
+import argparse
 from pathlib import Path
 
 import matplotlib
@@ -27,15 +28,21 @@ import pandas as pd
 import har
 
 # ---- Settings ---------------------------------------------------------------
+parser = argparse.ArgumentParser(description="Phase 2 out-of-sample evaluation.")
+parser.add_argument("--window", type=int, default=700,
+                    help="rolling window in usable rows (default 700, the frozen design)")
+WINDOW = parser.parse_args().window
+
 PROJECT = Path(__file__).resolve().parent
 DATA = PROJECT / "data"
 IN_FILE = DATA / "rv_daily_tau0.parquet"
-OUT_FILE = DATA / "phase2_forecasts.parquet"
-PLOT_FILE = PROJECT / "phase2_coef_paths.png"
+# Other windows get their own files, so a sweep never overwrites the frozen design's outputs.
+TAG = "" if WINDOW == 700 else f"_w{WINDOW}"
+OUT_FILE = DATA / f"phase2_forecasts{TAG}.parquet"
+PLOT_FILE = (PROJECT if WINDOW == 700 else DATA) / f"phase2_coef_paths{TAG}.png"
 
 TEST_START = pd.Timestamp("2024-01-01", tz="UTC")   # first origin
 TEST_END = pd.Timestamp("2026-09-29", tz="UTC")     # last origin; its target is 2026-09-30
-WINDOW = 700                                        # rolling window, in usable rows
 
 HAR = ["rv_d", "rv_w", "rv_m"]
 DUMMIES = har.WEEKDAYS[1:]
@@ -119,35 +126,17 @@ fc["h"] = np.exp(2 * fc["yhat"]) * fc["smear"]
 fc["h_gauss"] = np.exp(2 * fc["yhat"]) * fc["gauss"]
 
 
-def qlike(sigma2, h):
-    ratio = sigma2 / h
-    return ratio - np.log(ratio) - 1
-
-
 fc["mse_log"] = (fc["y"] - fc["yhat"]) ** 2
-fc["qlike"] = qlike(fc["sigma2"], fc["h"])
-fc["qlike_gauss"] = qlike(fc["sigma2"], fc["h_gauss"])
+fc["qlike"] = har.qlike(fc["sigma2"], fc["h"])
+fc["qlike_gauss"] = har.qlike(fc["sigma2"], fc["h_gauss"])
 fc["mae_var"] = (fc["sigma2"] - fc["h"]).abs()
 fc["mse_var"] = (fc["sigma2"] - fc["h"]) ** 2
-
-
-def dm_test(loss_a, loss_b):
-    """Diebold-Mariano on d = loss_a - loss_b (negative: a is better), Newey-West variance
-    with Bartlett weights and the same lag rule as the coefficients. Two-sided normal p."""
-    d = loss_a.to_numpy() - loss_b.to_numpy()
-    n, dbar = len(d), d.mean()
-    u = d - dbar
-    lags = har.nw_lags(n)
-    var = u @ u / n + 2 * sum((1 - k / (lags + 1)) * (u[k:] @ u[:-k]) / n
-                              for k in range(1, lags + 1))
-    stat = dbar / math.sqrt(var / n)
-    return dbar, stat, math.erfc(abs(stat) / math.sqrt(2)), lags
 
 
 pd.set_option("display.width", 140)
 for scheme in ("rolling", "expanding"):
     s = fc[fc["scheme"] == scheme]
-    title = (f"rolling window, last {WINDOW} usable rows (main)" if scheme == "rolling"
+    title = (f"rolling window, last {WINDOW} usable rows" + (" (main)" if WINDOW == 700 else "") if scheme == "rolling"
              else "expanding window (robustness)")
     print(f"\n==== {title} ====")
     first = s[s["origin"] == origins[0]].set_index("model")["n_train"]
@@ -182,7 +171,7 @@ for scheme in ("rolling", "expanding"):
     for loss in ("mse_log", "qlike"):
         wide = s.pivot(index="origin", columns="model", values=loss)
         for a, b in DM_PAIRS:
-            dbar, stat, p, lags = dm_test(wide[a], wide[b])
+            dbar, stat, p, lags = har.dm_test(wide[a], wide[b])
             print(f"  {loss:8s} {a:24s} vs {b:24s}  mean d {dbar:+.4f}  DM {stat:+6.2f}  "
                   f"p {p:.3f}  (NW lags {lags})")
 
