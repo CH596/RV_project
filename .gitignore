@@ -3,6 +3,7 @@
 data/*
 *.parquet
 !data/rv_daily_tau0.parquet
+!data/rv_daily_eth_tau0.parquet
 *.zip
 *.log
 

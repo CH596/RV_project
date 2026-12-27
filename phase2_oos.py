@@ -14,6 +14,7 @@ Needs only data/rv_daily_tau0.parquet, so it runs in a cloud session.
 
 Run:   python3 phase2_oos.py                 (the frozen design)
        python3 phase2_oos.py --window 365    (window sweep; forecasts go to a separate file)
+       python3 phase2_oos.py --symbol ETHUSDT  (replication on ETH, also separate files)
 """
 
 import argparse
@@ -31,15 +32,19 @@ import har
 parser = argparse.ArgumentParser(description="Phase 2 out-of-sample evaluation.")
 parser.add_argument("--window", type=int, default=700,
                     help="rolling window in usable rows (default 700, the frozen design)")
-WINDOW = parser.parse_args().window
+parser.add_argument("--symbol", default="BTCUSDT")
+args = parser.parse_args()
+WINDOW = args.window
+ASSET = args.symbol.removesuffix("USDT").lower()
 
 PROJECT = Path(__file__).resolve().parent
 DATA = PROJECT / "data"
-IN_FILE = DATA / "rv_daily_tau0.parquet"
-# Other windows get their own files, so a sweep never overwrites the frozen design's outputs.
-TAG = "" if WINDOW == 700 else f"_w{WINDOW}"
+PREFIX = "" if ASSET == "btc" else f"{ASSET}_"
+IN_FILE = DATA / f"rv_daily_{PREFIX}tau0.parquet"
+# Other windows and assets get their own files, so they never overwrite the frozen design's outputs.
+TAG = ("" if ASSET == "btc" else f"_{ASSET}") + ("" if WINDOW == 700 else f"_w{WINDOW}")
 OUT_FILE = DATA / f"phase2_forecasts{TAG}.parquet"
-PLOT_FILE = (PROJECT if WINDOW == 700 else DATA) / f"phase2_coef_paths{TAG}.png"
+PLOT_FILE = (PROJECT if TAG == "" else DATA) / f"phase2_coef_paths{TAG}.png"
 
 TEST_START = pd.Timestamp("2024-01-01", tz="UTC")   # first origin
 TEST_END = pd.Timestamp("2026-09-29", tz="UTC")     # last origin; its target is 2026-09-30
