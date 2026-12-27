@@ -3,10 +3,11 @@ Step 2: 1-minute prices -> 5-minute log returns -> daily realized volatility.
 
 Run:   python3 compute_rv.py            (day starts 00:00 UTC)
        python3 compute_rv.py 12         (day starts 12:00 UTC, for the boundary-shift test)
+       python3 compute_rv.py --symbol ETHUSDT   (files named rv_daily_eth_...)
 Needs: pip install pandas pyarrow matplotlib scipy
 """
 
-import sys
+import argparse
 from pathlib import Path
 
 import matplotlib
@@ -17,15 +18,23 @@ import pandas as pd
 from scipy.signal import find_peaks, welch
 
 # ---- Settings ---------------------------------------------------------------
+parser = argparse.ArgumentParser(description="1-minute prices -> daily realized volatility.")
+parser.add_argument("tau", nargs="?", type=float, default=0.0,
+                    help="day-start offset in UTC hours (default 0)")
+parser.add_argument("--symbol", default="BTCUSDT")
+args = parser.parse_args()
+SYMBOL = args.symbol
+ASSET = SYMBOL.removesuffix("USDT").lower()
+
 PROJECT = Path(__file__).resolve().parent
 DATA = PROJECT / "data"
-IN_FILE = DATA / "btc_1m.parquet"
+IN_FILE = DATA / f"{ASSET}_1m.parquet"
 
-TAU_HOURS = float(sys.argv[1]) if len(sys.argv) > 1 else 0.0   # day-start offset (UTC hours)
+TAU_HOURS = args.tau                                            # day-start offset (UTC hours)
 BAR = "5min"                                                    # sampling interval for returns
 BARS_PER_DAY = int(pd.Timedelta("1D") / pd.Timedelta(BAR))      # 288 for 5-min
 
-tag = f"tau{TAU_HOURS:g}"
+tag = ("" if ASSET == "btc" else f"{ASSET}_") + f"tau{TAU_HOURS:g}"
 OUT_FILE = DATA / f"rv_daily_{tag}.parquet"
 PLOT_FILE = PROJECT / f"rv_daily_{tag}.png"
 
@@ -122,7 +131,7 @@ print(f"\nSaved {OUT_FILE}")
 # deseasonalized log_rv_ds, and the two Welch spectra show each separately.
 fig, ax = plt.subplots(5, 1, figsize=(11, 15), constrained_layout=True)
 ax[0].plot(daily.index, daily["log_rv"], lw=0.6)
-ax[0].set_title(f"BTCUSDT daily log realized volatility (5-min returns, day starts {TAU_HOURS:g}:00 UTC)")
+ax[0].set_title(f"{SYMBOL} daily log realized volatility (5-min returns, day starts {TAU_HOURS:g}:00 UTC)")
 ax[0].set_ylabel("log RV")
 ax[1].hist(daily["log_rv"], bins=60)
 ax[1].set_xlabel("log RV")

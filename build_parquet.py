@@ -1,20 +1,26 @@
 """
-Turn the folder of Binance BTCUSDT 1-minute kline zips into one Parquet file,
+Turn the folder of Binance 1-minute kline zips into one Parquet file per symbol,
 and print a validation report.
 
-Run once:   python3 build_parquet.py
+Run once:   python3 build_parquet.py                    (BTCUSDT -> btc_1m.parquet)
+            python3 build_parquet.py --symbol ETHUSDT   (-> eth_1m.parquet)
 Needs:      pip install pandas pyarrow
 """
 
+import argparse
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
+parser = argparse.ArgumentParser(description="Binance kline zips -> one Parquet file.")
+parser.add_argument("--symbol", default="BTCUSDT")
+SYMBOL = parser.parse_args().symbol
+
 # ---- 1. Where things live: data/ next to this script ------------------------
 DATA = Path(__file__).resolve().parent / "data"
 RAW = DATA / "raw"
-OUT = DATA / "btc_1m.parquet"
+OUT = DATA / f"{SYMBOL.removesuffix('USDT').lower()}_1m.parquet"
 
 # Binance kline columns, in file order (the CSVs have no header row,
 # but we guard against one below just in case).
@@ -25,7 +31,7 @@ COLS = [
 ]
 
 # ---- 2. Read every zip into a DataFrame -------------------------------------
-zips = sorted(RAW.glob("*.zip"))
+zips = sorted(RAW.glob(f"{SYMBOL}-*.zip"))
 print(f"Found {len(zips)} zip files")
 
 frames = []

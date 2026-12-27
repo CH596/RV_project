@@ -12,7 +12,8 @@ Built for an unreliable connection and unattended running:
 
 Usage:
     pip install requests
-    python download_klines.py
+    python download_klines.py                     (BTCUSDT)
+    python download_klines.py --symbol ETHUSDT
 
 Safe to kill and restart at any point. If it stops with files still missing,
 just run it again.
@@ -20,6 +21,7 @@ just run it again.
 
 from __future__ import annotations
 
+import argparse
 import sys
 import time
 import zipfile
@@ -29,7 +31,15 @@ from pathlib import Path
 import requests
 
 # ---------------------------------------------------------------- settings
-SYMBOL = "BTCUSDT"
+BASE = "https://data.binance.vision/data/spot/monthly/klines"
+
+parser = argparse.ArgumentParser(description="Download Binance 1-minute kline archives.")
+parser.add_argument("--symbol", default="BTCUSDT")
+parser.add_argument("--base-url", default=BASE,
+                    help="another address of the same archive, for networks that block the default")
+args = parser.parse_args()
+
+SYMBOL = args.symbol
 INTERVAL = "1m"
 START = (2022, 1)        # inclusive (year, month)
 END = (2026, 9)          # inclusive — last complete month
@@ -39,8 +49,6 @@ MAX_HOURS = 8            # give up after this long; re-run to continue
 RETRIES_PER_PASS = 3
 PASS_PAUSE = 30          # seconds between full passes
 TIMEOUT = 60
-
-BASE = "https://data.binance.vision/data/spot/monthly/klines"
 # --------------------------------------------------------------------------
 
 
@@ -96,7 +104,7 @@ def main() -> int:
     wanted = []
     for y, m in months(START, END):
         name = f"{SYMBOL}-{INTERVAL}-{y:04d}-{m:02d}.zip"
-        wanted.append((name, f"{BASE}/{SYMBOL}/{INTERVAL}/{name}"))
+        wanted.append((name, f"{args.base_url}/{SYMBOL}/{INTERVAL}/{name}"))
 
     print(f"{len(wanted)} month(s) requested -> {OUTDIR.resolve()}")
 
