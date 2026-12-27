@@ -1,13 +1,15 @@
 """
-Shared logHAR code: regressors, OLS, Newey-West standard errors.
+Shared logHAR code: regressors, OLS, Newey-West standard errors, QLIKE, Diebold-Mariano.
 
-Used by phase2_oos.py. Needs only the daily series (data/rv_daily_tau0.parquet), not
+Used by phase2_oos.py and window_sweep.py. Needs only the daily series (data/rv_daily_tau0.parquet), not
 the 1-minute data, so anything built on it also runs in a cloud session.
 
 Same model as fit_loghar in compute_rv.py (Corsi 2009, in logs). With windows (1, w, m):
     y_{t+1} = b0 + b_d y_t + b_w mean(y_{t-w+1..t}) + b_m mean(y_{t-m+1..t}) + e_{t+1}
 Row t holds regressors built from days up to and including t; the target is the next day.
 """
+
+import math
 
 import numpy as np
 import pandas as pd
@@ -81,3 +83,21 @@ def ols(rows, regressors, se=False):
 def predict(coef, x):
     """Forecast from one row (or a frame of rows) of regressors."""
     return coef["const"] + x[coef.index[1:]] @ coef.iloc[1:]
+
+
+def qlike(sigma2, h):
+    ratio = sigma2 / h
+    return ratio - np.log(ratio) - 1
+
+
+def dm_test(loss_a, loss_b):
+    """Diebold-Mariano on d = loss_a - loss_b (negative: a is better), Newey-West variance
+    with Bartlett weights and the same lag rule as the coefficients. Two-sided normal p."""
+    d = loss_a.to_numpy() - loss_b.to_numpy()
+    n, dbar = len(d), d.mean()
+    u = d - dbar
+    lags = nw_lags(n)
+    var = u @ u / n + 2 * sum((1 - k / (lags + 1)) * (u[k:] @ u[:-k]) / n
+                              for k in range(1, lags + 1))
+    stat = dbar / math.sqrt(var / n)
+    return dbar, stat, math.erfc(abs(stat) / math.sqrt(2)), lags
