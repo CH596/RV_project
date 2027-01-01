@@ -15,6 +15,8 @@ Needs only data/rv_daily_tau0.parquet, so it runs in a cloud session.
 Run:   python3 phase2_oos.py                 (the frozen design)
        python3 phase2_oos.py --window 365    (window sweep; forecasts go to a separate file)
        python3 phase2_oos.py --symbol ETHUSDT  (replication on ETH, also separate files)
+       python3 phase2_oos.py --data-end 2026-12-31 --test-start 2026-09-30 --test-end 2026-12-30
+                                               (holdout: targets 2026-10-01 .. 2026-12-31)
 """
 
 import argparse
@@ -33,6 +35,10 @@ parser = argparse.ArgumentParser(description="Phase 2 out-of-sample evaluation."
 parser.add_argument("--window", type=int, default=700,
                     help="rolling window in usable rows (default 700, the frozen design)")
 parser.add_argument("--symbol", default="BTCUSDT")
+parser.add_argument("--data-end", default="2026-09-30",
+                    help="last day of the daily series, as in compute_rv.py --end")
+parser.add_argument("--test-start", default="2024-01-01", help="first forecast origin")
+parser.add_argument("--test-end", default="2026-09-29", help="last origin; its target is the next day")
 args = parser.parse_args()
 WINDOW = args.window
 ASSET = args.symbol.removesuffix("USDT").lower()
@@ -40,14 +46,17 @@ ASSET = args.symbol.removesuffix("USDT").lower()
 PROJECT = Path(__file__).resolve().parent
 DATA = PROJECT / "data"
 PREFIX = "" if ASSET == "btc" else f"{ASSET}_"
-IN_FILE = DATA / f"rv_daily_{PREFIX}tau0.parquet"
-# Other windows and assets get their own files, so they never overwrite the frozen design's outputs.
+SUFFIX = "" if args.data_end == "2026-09-30" else "_to" + args.data_end.replace("-", "")
+IN_FILE = DATA / f"rv_daily_{PREFIX}tau0{SUFFIX}.parquet"
+# Other windows, assets and test periods get their own files, so they never overwrite the frozen design's outputs.
 TAG = ("" if ASSET == "btc" else f"_{ASSET}") + ("" if WINDOW == 700 else f"_w{WINDOW}")
+if (args.test_start, args.test_end) != ("2024-01-01", "2026-09-29"):
+    TAG += f"_test{args.test_start}_{args.test_end}".replace("-", "")
 OUT_FILE = DATA / f"phase2_forecasts{TAG}.parquet"
 PLOT_FILE = (PROJECT if TAG == "" else DATA) / f"phase2_coef_paths{TAG}.png"
 
-TEST_START = pd.Timestamp("2024-01-01", tz="UTC")   # first origin
-TEST_END = pd.Timestamp("2026-09-29", tz="UTC")     # last origin; its target is 2026-09-30
+TEST_START = pd.Timestamp(args.test_start, tz="UTC")   # first origin
+TEST_END = pd.Timestamp(args.test_end, tz="UTC")       # last origin; its target is the next day
 
 HAR = ["rv_d", "rv_w", "rv_m"]
 DUMMIES = har.WEEKDAYS[1:]

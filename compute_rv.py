@@ -4,6 +4,7 @@ Step 2: 1-minute prices -> 5-minute log returns -> daily realized volatility.
 Run:   python3 compute_rv.py            (day starts 00:00 UTC)
        python3 compute_rv.py 12         (day starts 12:00 UTC, for the boundary-shift test)
        python3 compute_rv.py --symbol ETHUSDT   (files named rv_daily_eth_...)
+       python3 compute_rv.py --end 2026-12-31   (later last day; files named ..._to20261231)
 Needs: pip install pandas pyarrow matplotlib scipy
 """
 
@@ -22,6 +23,8 @@ parser = argparse.ArgumentParser(description="1-minute prices -> daily realized 
 parser.add_argument("tau", nargs="?", type=float, default=0.0,
                     help="day-start offset in UTC hours (default 0)")
 parser.add_argument("--symbol", default="BTCUSDT")
+parser.add_argument("--end", default="2026-09-30",
+                    help="last day of data to use (default 2026-09-30, the Phase 1-2 sample)")
 args = parser.parse_args()
 SYMBOL = args.symbol
 ASSET = SYMBOL.removesuffix("USDT").lower()
@@ -35,6 +38,8 @@ BAR = "5min"                                                    # sampling inter
 BARS_PER_DAY = int(pd.Timedelta("1D") / pd.Timedelta(BAR))      # 288 for 5-min
 
 tag = ("" if ASSET == "btc" else f"{ASSET}_") + f"tau{TAU_HOURS:g}"
+if args.end != "2026-09-30":
+    tag += "_to" + args.end.replace("-", "")
 OUT_FILE = DATA / f"rv_daily_{tag}.parquet"
 PLOT_FILE = PROJECT / f"rv_daily_{tag}.png"
 
@@ -48,6 +53,8 @@ price = data["close"]
 # minute. Re-label each close by the moment it was observed (open time + 1 min), so
 # "price at 12:05" really means the price at 12:05.
 price.index = price.index + pd.Timedelta("1min")
+# Keep the chosen sample: the last close of the end day is observed at the next midnight.
+price = price[price.index <= pd.Timestamp(args.end, tz="UTC") + pd.Timedelta("1D")]
 
 # ---- 2. Missing-minute rule: forward-fill -----------------------------------
 # Full minute grid; any missing minute (the 2023-03-24 halt) takes the last traded price.
