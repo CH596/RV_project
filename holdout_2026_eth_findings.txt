@@ -1,0 +1,135 @@
+ETH, OCTOBER-DECEMBER 2026: COMPANION CHECK TO THE BITCOIN HOLDOUT
+==================================================================
+Run 2027-01-01, AFTER Bitcoin's result for the same days was known. Same frozen design and
+pass rule. Not independent evidence: on these 92 days the two coins' daily log volatilities
+have correlation 0.94 (0.88 up to September 2026). Code: holdout_2026.py --symbol ETHUSDT.
+
+Verdict by the rule (model 4 must beat model 3 on both scores): MIXED, like Bitcoin.
+
+Rolling 700, model 3 -> model 4     Bitcoin                   ETH
+New months (92 days)
+  MSE log RV                        0.150 -> 0.116, -23%      0.136 -> 0.115, -16%
+    Diebold-Mariano                 -1.4                      -1.1
+  QLIKE                             0.315 -> 0.349, +11%      0.253 -> 0.275, +9%
+Original 1,003 days
+  MSE change, Diebold-Mariano       -45%, -12.5               -32%, -10.0
+  QLIKE change                      -30%                      -22%
+Pooled (1,095 days)
+  MSE change, Diebold-Mariano       -43%, -11.9               -31%, -9.4
+  QLIKE change, Diebold-Mariano     -26%, -6.3                -19%, -5.3
+Expanding window, new months: ETH MSE -18% (DM -1.3), QLIKE +3% (DM +0.2).
+
+Turbulent Saturdays, daily volatility: actual / plain HAR forecast / forecast with dummies
+(forecasts on the log scale, before the log bias correction)
+  14 Nov    Bitcoin 3.6% / 2.2% / 1.3%      ETH 5.1% / 3.1% / 1.9%
+  21 Nov    Bitcoin 4.7% / 3.3% / 1.8%      ETH 5.6% / 4.3% / 2.7%
+   5 Dec    Bitcoin 10.6% / 4.9% / 3.2%     ETH 8.9% / 5.0% / 3.5%
+Model 4 did better on 8 of the 13 Saturdays in both coins. Without 5 December ETH is at
+MSE -21% (DM -1.4) and QLIKE -0.1%; looked at afterwards, and no day is dropped.
+
+OUTPUT OF holdout_2026.py --symbol ETHUSDT
+------------------------------------------
+
+==== rolling window ====
+
+Oct-Dec 2026: 92 days
+                          mse_log   qlike
+model                                    
+1 random walk              0.1831  0.3729
+2 seasonal naive           0.2883  0.6935
+3 HAR (d, w, m)            0.1364  0.2527
+4 HAR (d, w, m) + DoW      0.1147  0.2752
+5 HAR (d, w, m, q) + DoW   0.1157  0.2796
+6 HAR (d, w, m, y) + DoW   0.1159  0.2780
+  4 vs 3, mse_log  change -15.9%  mean d -0.0216  DM  -1.07  p 0.29  (NW lags 3)
+  4 vs 3, qlike    change  +8.9%  mean d +0.0225  DM  +0.51  p 0.61  (NW lags 3)
+
+original: 1003 days
+                          mse_log   qlike
+model                                    
+1 random walk              0.1562  0.3303
+2 seasonal naive           0.2056  0.4985
+3 HAR (d, w, m)            0.1180  0.2547
+4 HAR (d, w, m) + DoW      0.0799  0.1993
+5 HAR (d, w, m, q) + DoW   0.0799  0.1996
+6 HAR (d, w, m, y) + DoW   0.0808  0.2012
+  4 vs 3, mse_log  change -32.3%  mean d -0.0381  DM  -9.98  p 2e-23  (NW lags 6)
+  4 vs 3, qlike    change -21.8%  mean d -0.0555  DM  -6.11  p 9.9e-10  (NW lags 6)
+
+pooled: 1095 days
+                          mse_log   qlike
+model                                    
+1 random walk              0.1585  0.3339
+2 seasonal naive           0.2126  0.5149
+3 HAR (d, w, m)            0.1195  0.2546
+4 HAR (d, w, m) + DoW      0.0828  0.2057
+5 HAR (d, w, m, q) + DoW   0.0829  0.2063
+6 HAR (d, w, m, y) + DoW   0.0837  0.2077
+  4 vs 3, mse_log  change -30.7%  mean d -0.0367  DM  -9.35  p 8.7e-21  (NW lags 6)
+  4 vs 3, qlike    change -19.2%  mean d -0.0489  DM  -5.25  p 1.5e-07  (NW lags 6)
+
+==== expanding window ====
+
+Oct-Dec 2026: 92 days
+                          mse_log   qlike
+model                                    
+1 random walk              0.1831  0.3728
+2 seasonal naive           0.2883  0.6906
+3 HAR (d, w, m)            0.1364  0.2525
+4 HAR (d, w, m) + DoW      0.1121  0.2605
+5 HAR (d, w, m, q) + DoW   0.1130  0.2638
+6 HAR (d, w, m, y) + DoW   0.1126  0.2664
+  4 vs 3, mse_log  change -17.8%  mean d -0.0243  DM  -1.34  p 0.18  (NW lags 3)
+  4 vs 3, qlike    change  +3.2%  mean d +0.0080  DM  +0.21  p 0.83  (NW lags 3)
+
+original: 1003 days
+                          mse_log   qlike
+model                                    
+1 random walk              0.1562  0.3282
+2 seasonal naive           0.2056  0.4953
+3 HAR (d, w, m)            0.1174  0.2553
+4 HAR (d, w, m) + DoW      0.0800  0.2004
+5 HAR (d, w, m, q) + DoW   0.0799  0.1999
+6 HAR (d, w, m, y) + DoW   0.0803  0.2023
+  4 vs 3, mse_log  change -31.9%  mean d -0.0375  DM -10.64  p 1.9e-26  (NW lags 6)
+  4 vs 3, qlike    change -21.5%  mean d -0.0549  DM  -6.37  p 1.9e-10  (NW lags 6)
+
+pooled: 1095 days
+                          mse_log   qlike
+model                                    
+1 random walk              0.1585  0.3320
+2 seasonal naive           0.2126  0.5117
+3 HAR (d, w, m)            0.1190  0.2550
+4 HAR (d, w, m) + DoW      0.0827  0.2054
+5 HAR (d, w, m, q) + DoW   0.0827  0.2053
+6 HAR (d, w, m, y) + DoW   0.0830  0.2077
+  4 vs 3, mse_log  change -30.5%  mean d -0.0364  DM -10.09  p 5.8e-24  (NW lags 6)
+  4 vs 3, qlike    change -19.5%  mean d -0.0496  DM  -5.73  p 1e-08  (NW lags 6)
+
+==== mean error y - yhat by target weekday, rolling window ====
+     model 3, original  model 4, original  model 3, Oct-Dec 2026  model 4, Oct-Dec 2026
+Mon              0.222              0.014                  0.143                 -0.073
+Tue              0.060              0.001                 -0.007                 -0.020
+Wed              0.091             -0.003                  0.073                 -0.001
+Thu              0.024             -0.012                  0.146                  0.119
+Fri              0.080              0.025                  0.084                 -0.006
+Sat             -0.446             -0.036                 -0.369                  0.090
+Sun             -0.023              0.025                 -0.032                 -0.062
+
+==== daily volatility ====
+             Jan 2024-Sep 2026  Jan-Sep 2026  Oct-Dec 2026
+days                 1003.0000      273.0000       92.0000
+median RV               0.0289        0.0264        0.0300
+mean log RV            -3.5476       -3.6690       -3.5453
+sd log RV               0.4245        0.4512        0.4512
+max RV                  0.1535        0.0944        0.0886
+
+Mean log RV by weekday, relative to the period's mean (se: sd / sqrt(n))
+     Jan 2024-Sep 2026  se Jan 2024-Sep 2026  Jan-Sep 2026  se Jan-Sep 2026  Oct-Dec 2026  se Oct-Dec 2026
+Mon              0.142                 0.031         0.172            0.053         0.065            0.093
+Tue              0.113                 0.028         0.091            0.050         0.017            0.085
+Wed              0.136                 0.027         0.152            0.054         0.078            0.062
+Thu              0.081                 0.027         0.092            0.061         0.160            0.081
+Fri              0.113                 0.031         0.101            0.062         0.151            0.115
+Sat             -0.399                 0.040        -0.472            0.091        -0.312            0.213
+Sun             -0.188                 0.035        -0.136            0.069        -0.171            0.131
