@@ -14,6 +14,9 @@ Usage:
     pip install requests
     python download_klines.py                     (BTCUSDT)
     python download_klines.py --symbol ETHUSDT
+    python download_klines.py --end 2026-11       (later last month)
+    python download_klines.py --daily 2026-12     (one month from the daily files, for a
+                                                   month whose monthly file is not out yet)
 
 Safe to kill and restart at any point. If it stops with files still missing,
 just run it again.
@@ -25,7 +28,7 @@ import argparse
 import sys
 import time
 import zipfile
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import requests
@@ -37,12 +40,15 @@ parser = argparse.ArgumentParser(description="Download Binance 1-minute kline ar
 parser.add_argument("--symbol", default="BTCUSDT")
 parser.add_argument("--base-url", default=BASE,
                     help="another address of the same archive, for networks that block the default")
+parser.add_argument("--end", default="2026-09", help="last month, YYYY-MM (default 2026-09)")
+parser.add_argument("--daily", metavar="YYYY-MM",
+                    help="fetch only this month, from the daily files")
 args = parser.parse_args()
 
 SYMBOL = args.symbol
 INTERVAL = "1m"
 START = (2022, 1)        # inclusive (year, month)
-END = (2026, 9)          # inclusive — last complete month
+END = tuple(map(int, args.end.split("-")))   # inclusive
 OUTDIR = Path(__file__).resolve().parent / "data" / "raw"
 
 MAX_HOURS = 8            # give up after this long; re-run to continue
@@ -59,6 +65,21 @@ def months(start, end):
         m += 1
         if m == 13:
             y, m = y + 1, 1
+
+
+def wanted_files():
+    """(file name, url) of every archive to fetch."""
+    if args.daily:
+        y, m = map(int, args.daily.split("-"))
+        day, base = date(y, m, 1), args.base_url.replace("/monthly/", "/daily/")
+        while day.month == m:
+            name = f"{SYMBOL}-{INTERVAL}-{day.isoformat()}.zip"
+            yield name, f"{base}/{SYMBOL}/{INTERVAL}/{name}"
+            day += timedelta(days=1)
+        return
+    for y, m in months(START, END):
+        name = f"{SYMBOL}-{INTERVAL}-{y:04d}-{m:02d}.zip"
+        yield name, f"{args.base_url}/{SYMBOL}/{INTERVAL}/{name}"
 
 
 def is_good_zip(path: Path) -> bool:
@@ -101,12 +122,9 @@ def stamp() -> str:
 def main() -> int:
     OUTDIR.mkdir(parents=True, exist_ok=True)
 
-    wanted = []
-    for y, m in months(START, END):
-        name = f"{SYMBOL}-{INTERVAL}-{y:04d}-{m:02d}.zip"
-        wanted.append((name, f"{args.base_url}/{SYMBOL}/{INTERVAL}/{name}"))
+    wanted = list(wanted_files())
 
-    print(f"{len(wanted)} month(s) requested -> {OUTDIR.resolve()}")
+    print(f"{len(wanted)} file(s) requested -> {OUTDIR.resolve()}")
 
     not_published = set()
     deadline = time.time() + MAX_HOURS * 3600
@@ -155,8 +173,8 @@ def main() -> int:
           f"downloaded into {OUTDIR.resolve()}")
 
     if not_published:
-        print(f"{len(not_published)} month(s) not published by the source "
-              f"(normal for very old or very recent months).")
+        print(f"{len(not_published)} file(s) not published by the source "
+              f"(normal for very old or very recent dates).")
 
     if still:
         print("Still missing — just run this script again:")

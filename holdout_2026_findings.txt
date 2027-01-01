@@ -1,0 +1,142 @@
+HOLDOUT FINDINGS: BITCOIN, OCTOBER-DECEMBER 2026
+================================================
+Run 2027-01-01. Design, prediction and pass rule frozen the same day before any of these
+days' volatility was looked at. Code: phase2_oos.py (date options), holdout_2026.py.
+
+Verdict by the frozen rule (model 4 must beat model 3 on both scores): MIXED.
+
+Rolling 700, model 3 -> model 4    Oct-Dec 2026 (92)    original (1,003)    pooled (1,095)
+MSE log RV                         0.150 -> 0.116       0.135 -> 0.075      0.137 -> 0.078
+  change, Diebold-Mariano          -23%, -1.4           -45%, -12.5         -43%, -11.9
+QLIKE                              0.315 -> 0.349       0.274 -> 0.192      0.277 -> 0.205
+  change, Diebold-Mariano          +11%, +0.5           -30%, -7.6          -26%, -6.3
+Expanding window, new months: MSE -23% (DM -1.5), QLIKE +7.5% (DM +0.4).
+
+Against the prediction
+- Model 4 beats model 3: yes on MSE, no on QLIKE.
+- At least 5 sigma: no, 1.4 on MSE. About 3.8 was expected if the original gain and noise
+  had carried over.
+- A bit more volatile: yes. Median daily volatility 2.5%, vs 2.0% in January-September 2026
+  and 2.1% in the original test period.
+- Weekly pattern largely the same: cannot tell. Saturday's average dip is smaller (-0.37 vs
+  -0.51) but its error bar is 0.24, with only 13 Saturdays.
+
+Explanation (looked for after seeing the result, so not a test)
+- Three turbulent Saturdays: 14 Nov (3.6%), 21 Nov (4.7%), 5 Dec (10.6% daily volatility).
+  The dummies lowered those forecasts, which was the wrong direction. QLIKE punishes
+  forecasts that are too low hardest. Model 4 did better on 8 of the 13 Saturdays.
+- Without 5 December the changes are MSE -30% (DM -1.9) and QLIKE -4% (DM -0.2), so that
+  one day does not explain everything. No day is dropped from the result.
+- Model 4's Saturday forecasts were too low on average (bias +0.18, was -0.03).
+- In the original period no 92-day stretch had a QLIKE change as bad as +11% (worst +2.4%),
+  and 6 of 912 had a smaller MSE gain than 23%. The stretches overlap heavily.
+- The new MSE gain (0.034 +- 0.024) is compatible with the original 0.061 and with zero.
+
+Data: December comes from Binance's daily files. Recheck with the monthly file when it is out.
+
+OUTPUT OF holdout_2026.py
+-------------------------
+
+==== rolling window ====
+
+Oct-Dec 2026: 92 days
+                          mse_log   qlike
+model                                    
+1 random walk              0.1874  0.3837
+2 seasonal naive           0.2928  0.8974
+3 HAR (d, w, m)            0.1501  0.3147
+4 HAR (d, w, m) + DoW      0.1161  0.3495
+5 HAR (d, w, m, q) + DoW   0.1162  0.3497
+6 HAR (d, w, m, y) + DoW   0.1157  0.3474
+  4 vs 3, mse_log  change -22.7%  mean d -0.0340  DM  -1.42  p 0.15  (NW lags 3)
+  4 vs 3, qlike    change +11.1%  mean d +0.0348  DM  +0.53  p 0.59  (NW lags 3)
+
+original: 1003 days
+                          mse_log   qlike
+model                                    
+1 random walk              0.1872  0.3709
+2 seasonal naive           0.1832  0.4591
+3 HAR (d, w, m)            0.1354  0.2741
+4 HAR (d, w, m) + DoW      0.0746  0.1918
+5 HAR (d, w, m, q) + DoW   0.0747  0.1920
+6 HAR (d, w, m, y) + DoW   0.0753  0.1932
+  4 vs 3, mse_log  change -44.9%  mean d -0.0608  DM -12.50  p 7.9e-36  (NW lags 6)
+  4 vs 3, qlike    change -30.0%  mean d -0.0823  DM  -7.64  p 2.2e-14  (NW lags 6)
+
+pooled: 1095 days
+                          mse_log   qlike
+model                                    
+1 random walk              0.1873  0.3720
+2 seasonal naive           0.1924  0.4959
+3 HAR (d, w, m)            0.1367  0.2775
+4 HAR (d, w, m) + DoW      0.0781  0.2051
+5 HAR (d, w, m, q) + DoW   0.0782  0.2052
+6 HAR (d, w, m, y) + DoW   0.0787  0.2062
+  4 vs 3, mse_log  change -42.8%  mean d -0.0585  DM -11.85  p 2.1e-32  (NW lags 6)
+  4 vs 3, qlike    change -26.1%  mean d -0.0725  DM  -6.26  p 3.7e-10  (NW lags 6)
+
+==== expanding window ====
+
+Oct-Dec 2026: 92 days
+                          mse_log   qlike
+model                                    
+1 random walk              0.1874  0.3836
+2 seasonal naive           0.2928  0.8643
+3 HAR (d, w, m)            0.1474  0.2999
+4 HAR (d, w, m) + DoW      0.1140  0.3225
+5 HAR (d, w, m, q) + DoW   0.1151  0.3273
+6 HAR (d, w, m, y) + DoW   0.1163  0.3384
+  4 vs 3, mse_log  change -22.7%  mean d -0.0334  DM  -1.46  p 0.14  (NW lags 3)
+  4 vs 3, qlike    change  +7.5%  mean d +0.0226  DM  +0.39  p 0.69  (NW lags 3)
+
+original: 1003 days
+                          mse_log   qlike
+model                                    
+1 random walk              0.1872  0.3676
+2 seasonal naive           0.1832  0.4575
+3 HAR (d, w, m)            0.1353  0.2739
+4 HAR (d, w, m) + DoW      0.0750  0.1924
+5 HAR (d, w, m, q) + DoW   0.0751  0.1927
+6 HAR (d, w, m, y) + DoW   0.0752  0.1945
+  4 vs 3, mse_log  change -44.6%  mean d -0.0603  DM -13.28  p 3e-40  (NW lags 6)
+  4 vs 3, qlike    change -29.8%  mean d -0.0815  DM  -8.27  p 1.3e-16  (NW lags 6)
+
+pooled: 1095 days
+                          mse_log   qlike
+model                                    
+1 random walk              0.1873  0.3690
+2 seasonal naive           0.1924  0.4917
+3 HAR (d, w, m)            0.1363  0.2761
+4 HAR (d, w, m) + DoW      0.0783  0.2033
+5 HAR (d, w, m, q) + DoW   0.0784  0.2040
+6 HAR (d, w, m, y) + DoW   0.0786  0.2066
+  4 vs 3, mse_log  change -42.6%  mean d -0.0581  DM -12.52  p 6.1e-36  (NW lags 6)
+  4 vs 3, qlike    change -26.4%  mean d -0.0728  DM  -6.93  p 4.3e-12  (NW lags 6)
+
+==== mean error y - yhat by target weekday, rolling window ====
+     model 3, original  model 4, original  model 3, Oct-Dec 2026  model 4, Oct-Dec 2026
+Mon              0.262              0.000                  0.184                 -0.088
+Tue              0.091             -0.007                  0.050                  0.003
+Wed              0.095             -0.019                  0.085                  0.005
+Thu              0.066              0.005                  0.213                  0.136
+Fri              0.095              0.020                  0.169                  0.050
+Sat             -0.569             -0.034                 -0.386                  0.184
+Sun             -0.060              0.023                 -0.004                 -0.015
+
+==== daily volatility ====
+             Jan 2024-Sep 2026  Jan-Sep 2026  Oct-Dec 2026
+days                 1003.0000      273.0000       92.0000
+median RV               0.0211        0.0200        0.0249
+mean log RV            -3.8826       -3.9571       -3.7315
+sd log RV               0.4599        0.4674        0.5378
+max RV                  0.1147        0.0734        0.1074
+
+Mean log RV by weekday, relative to the period's mean (se: sd / sqrt(n))
+     Jan 2024-Sep 2026  se Jan 2024-Sep 2026  Jan-Sep 2026  se Jan-Sep 2026  Oct-Dec 2026  se Oct-Dec 2026
+Mon              0.167                 0.030         0.176            0.051         0.073            0.110
+Tue              0.155                 0.029         0.122            0.051         0.036            0.101
+Wed              0.157                 0.029         0.159            0.049         0.060            0.089
+Thu              0.130                 0.029         0.139            0.061         0.185            0.108
+Fri              0.148                 0.033         0.146            0.061         0.184            0.142
+Sat             -0.508                 0.040        -0.531            0.091        -0.366            0.243
+Sun             -0.250                 0.036        -0.211            0.073        -0.185            0.158
