@@ -1,10 +1,18 @@
 # Forecasting Bitcoin Realized Volatility: HAR with a Weekly Season
 
-Daily realized volatility (RV) of BTCUSDT (Binance, 5-min returns, 2022-2026, 1733 days) forecasting(one day ahead) using the log-HAR model (Corsi 2009). Preliminary analysis (Phase 1) shows a strong dip in RV during the weekends. In phase 2 of the project, We investigate whether including the weekly season improves the forecast, out of sample with significance tests.
+Daily realized volatility (RV) of BTCUSDT (Binance, 5-min returns, Jan 01 2022 to Sep 30 2026, 1733 days) forecasting (one day ahead) using the log-HAR model (Corsi 2009). Phase 1 analysis shows a strong dip in RV during the weekends. In phase 2, We investigate whether including the weekly season improves the forecast, out of sample with significance tests. For phase 3, We repeat the same phase 2 analysis for ETH and then complete a hold out test using data from Oct 1 2026 - December 31 2026. For phase 4, we will run a comparison among the following three models, the log-HAR, the GARCH and TCN models. 
+
+**Status**
+Phase 1, phase 2 and phase 3 complete. Phase 4 not yet started. 
+
 
 **Result.** 
-We include a weekday dummies in the log-HAR to model the weekend dip in RV.
-The log-HAR+weekly dummies model improves the out of sample forecasting significantly compared to the same model without dummies. Specifically, the Mean Square Error (MSE) is 0.075 (with dummies) vs 0.135 (without dummies), which is a 45% reduction in MSE with a Diebold-Mariano (DM) value of -12.5. 
+
+**Phase 1**
+Periodogram shows a strong dip in RV during the weekends.
+
+**Phase 2** 
+We include a weekday dummies in the log-HAR to model the weekend dip in RV. The log-HAR+weekly dummies model improves the out of sample forecasting significantly compared to the same model without dummies. Specifically, the Mean Square Error (MSE) is 0.075 (with dummies) vs 0.135 (without dummies), which is a 45% reduction in MSE with a Diebold-Mariano (DM) value of -12.5. 
 
 
 
@@ -23,7 +31,12 @@ The log-HAR+weekly dummies model improves the out of sample forecasting signific
 - **QLIKE:** We consider QLIKE as a distinct loss measure. Both QLIKE and MSE shows that the log-HAR + weekly dummies model is the best overall model (30% reduction in QLIKE with a DM of -7.6). We show both the QLIKE and MSE values for different models in the "out of sample result" section below.
 - **Slower terms add nothing:** We also consider the inclusion of a 90- and 365-day terms in the log-HAR+ as an additional model for comparison purpose. Both models show no significant improvement over the (1,7,30) log-HAR +weekly dummies model.
 
-**Status.** Phase 1 (data, seasonality analysis, in-sample HAR fits) and Phase 2 (out-of-sample evaluation) are complete.
+
+**Phase 3**
+
+**ETH replication:** We apply the same log-HAR + weekly dummies model to ETH. Using the the same statistal measures, we found that for ETH, the log-HAR+weekly dummies model again improves the out of sample forecasting significantly compared to the same model without dummies. The MSE (-9.98) and QLIKE(-6.11) are slightly smaller than that of BTC. 
+
+**Hold out test:** After the design of the model was finalized in phase 2, we apply our model(700 day rolling window)  for the period October 1  2026-Dec 31 2026. During the holdout period(92 days), the dummies lowered MSE by 23% but raised QLIKE by 11%, so the robustness test was not met. Neither difference is significant (DM −1.4 and +0.5), so the holdout is inconclusive: it neither confirms nor overturns the Phase 2 result. We suspect that the inconclusiveness of the test has two major causes: 1. a handful of particularly volatile weekend in the months of November and December 2026 2. The hold out period is relatively short at 92 days.
 
 ## Pipeline
 
